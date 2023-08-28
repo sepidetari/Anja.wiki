@@ -1,0 +1,250 @@
+Sub Schaltfläche1_Klicken()
+Dim lr As Long
+Dim ws As Worksheet
+Dim vcol, i As Integer
+Dim icol As Long
+Dim myarr As Variant
+Dim title As String
+Dim titlerow As Integer
+Dim xTRg As Range
+Dim xVRg As Range
+Dim bla As Range
+Dim xWSTRg As Worksheet
+Dim xWs As Worksheet
+Dim Schulungen(5) As String
+Dim lr2 As Integer
+On Error Resume Next
+
+Dim aa As String
+Dim dummyFound As String
+Dim dummyFound2 As String
+Dim dummyTarget As String
+Dim finden As Integer
+Dim finden2 As Integer
+Dim TrainingAssigned(5) As Integer
+Dim TrainingCompleted(5) As Integer
+Dim PercentageTraining(5) As Integer
+
+finden = 1
+finden2 = 1
+' Hier die Schulungen anpassen
+
+Schulungen(1) = "Schulung1"
+Schulungen(2) = "Schulung2"
+Schulungen(3) = "Schulung3"
+Schulungen(4) = "Schulung4"
+Schulungen(5) = "Schulung5"
+
+'Löschen aller Excel-Reiter, außer Masterliste Reiter
+Application.ScreenUpdating = False
+Application.DisplayAlerts = False
+For Each xWs In Application.ActiveWorkbook.Worksheets
+If xWs.Name <> "Masterliste" Then
+           xWs.Delete
+End If
+Next
+Application.DisplayAlerts = True
+Application.ScreenUpdating = True
+
+Set xTRg = Application.Range(Cells(1, 1), Cells(1, 5)) 'Besser, da ohne Eingabeaufforderung
+
+Set xVRg = Application.Cells(1, 2) 'Besser, da ohne Eingabeaufforderung
+
+
+If TypeName(xTRg) = "Nothing" Then Exit Sub
+If TypeName(xVRg) = "Nothing" Then Exit Sub
+vcol = xVRg.Column
+Set ws = xTRg.Worksheet
+lr = ws.Cells(ws.Rows.Count, vcol).End(xlUp).Row
+title = xTRg.AddressLocal
+titlerow = xTRg.Cells(1).Row
+icol = ws.Columns.Count
+ws.Cells(1, icol) = "Unique"
+Application.DisplayAlerts = False
+
+If Not Evaluate("=ISREF('xTRgWs_Sheet!A1')") Then
+Sheets.Add(after:=Worksheets(Worksheets.Count)).Name = "xTRgWs_Sheet"
+Else
+Sheets("xTRgWs_Sheet").Delete
+Sheets.Add(after:=Worksheets(Worksheets.Count)).Name = "xTRgWs_Sheet"
+End If
+
+
+Set xWSTRg = Sheets("xTRgWs_Sheet")
+xTRg.Copy
+xWSTRg.Paste Destination:=xWSTRg.Range("A1")
+ws.Activate
+
+For i = (titlerow + xTRg.Rows.Count) To lr
+On Error Resume Next
+If ws.Cells(i, vcol) <> "" And Application.WorksheetFunction.Match(ws.Cells(i, vcol), ws.Columns(icol), 0) = 0 Then
+ws.Cells(ws.Rows.Count, icol).End(xlUp).Offset(1) = ws.Cells(i, vcol)
+End If
+Next
+
+Application.CopyObjectsWithCells = False
+myarr = Application.WorksheetFunction.Transpose(ws.Columns(icol).SpecialCells(xlCellTypeConstants))
+ws.Columns(icol).Clear
+
+
+
+
+For i = 2 To UBound(myarr)
+ws.Range(title).AutoFilter field:=vcol, Criteria1:=myarr(i) & ""
+If Not Evaluate("=ISREF('" & myarr(i) & "'!A1)") Then
+Set xWs = Sheets.Add(after:=Worksheets(Worksheets.Count))
+xWs.Name = myarr(i) & ""
+Else
+xWs.Move after:=Worksheets(Worksheets.Count)
+End If
+xWSTRg.Range(title).Copy
+xWs.Paste Destination:=xWs.Range("A1")
+
+'ws.Range("A" & (titlerow + xTRg.Rows.Count) & ":A" & lr).EntireRow.Copy xWs.Range("A" & (titlerow + xTRg.Rows.Count))
+
+ws.Range("A" & (titlerow + xTRg.Rows.Count) & ":A" & lr).EntireRow.Copy xWs.Range("A" & (titlerow + xTRg.Rows.Count))
+
+
+'Application.CopyObjectsWithCells = True
+
+Range("G1:J1").MergeCells = True
+Range("G1").Value = "Analysis"
+Range("G1:J1").HorizontalAlignment = xlCenter
+    
+Cells(2, 7) = "Training"
+Cells(2, 8) = "Training assigned" & vbNewLine & "[No. of employees] "
+Cells(2, 9) = "Training completed" & vbNewLine & "[No. of employees] "
+Cells(2, 10) = "Training completed" & vbNewLine & "[%] "
+Cells(3, 7) = "" & Schulungen(1)
+Cells(4, 7) = "" & Schulungen(2)
+Cells(5, 7) = "" & Schulungen(3)
+Cells(6, 7) = "" & Schulungen(4)
+Cells(7, 7) = "" & Schulungen(5)
+
+
+Sheets(myarr(i) & "").Columns.AutoFit
+Columns("H").ColumnWidth = 25
+Columns("I").ColumnWidth = 25
+Columns("J").ColumnWidth = 25
+Range("G2").HorizontalAlignment = xlCenter
+Range("H2").HorizontalAlignment = xlCenter
+Range("I2").HorizontalAlignment = xlCenter
+Range("J2").HorizontalAlignment = xlCenter
+Range("G1:J1").Interior.ColorIndex = 37
+Range("G2:J2").Interior.ColorIndex = 20
+
+
+
+
+lr2 = Range("C" & Rows.Count).End(xlUp).Row
+
+TrainingAssigned(1) = 0
+TrainingAssigned(2) = 0
+TrainingAssigned(3) = 0
+TrainingAssigned(4) = 0
+TrainingAssigned(5) = 0
+
+TrainingCompleted(1) = 0
+TrainingCompleted(2) = 0
+TrainingCompleted(3) = 0
+TrainingCompleted(4) = 0
+TrainingCompleted(5) = 0
+
+
+
+'Check, wieviele Trainings zugewiesen wurden sind
+For k = 1 To 5
+
+For j = 2 To lr2
+
+    dummyFound = Cells(j, 3)
+    dummyTarget = Schulungen(k)
+    finden = StrComp(dummyFound, dummyTarget)
+    
+    If finden = 0 Then
+    
+        TrainingAssigned(k) = TrainingAssigned(k) + 1
+        dummyFound2 = Cells(j, 4)
+        finden2 = StrComp(dummyFound2, "Yes")
+        
+        If finden2 = 0 Then
+        TrainingCompleted(k) = TrainingCompleted(k) + 1
+        
+        
+        End If
+    
+    
+    
+    End If
+
+Next j
+
+Next k
+
+
+'Sortieren der Ergebnisse in die jeweilgen Zellen
+Cells(3, 8) = " " & TrainingAssigned(1)
+Cells(4, 8) = " " & TrainingAssigned(2)
+Cells(5, 8) = " " & TrainingAssigned(3)
+Cells(6, 8) = " " & TrainingAssigned(4)
+Cells(7, 8) = " " & TrainingAssigned(5)
+Range("H3:H7").HorizontalAlignment = xlCenter
+
+Cells(3, 9) = " " & TrainingCompleted(1)
+Cells(4, 9) = " " & TrainingCompleted(2)
+Cells(5, 9) = " " & TrainingCompleted(3)
+Cells(6, 9) = " " & TrainingCompleted(4)
+Cells(7, 9) = " " & TrainingCompleted(5)
+Range("I3:I7").HorizontalAlignment = xlCenter
+
+
+'Ausrechnung der Prozentwerte und sortieren der Ergebnisse in die jeweiligen Zellen
+If TrainingAssigned(1) = 0 Then
+PercentageTraining(1) = 0
+Else
+PercentageTraining(1) = TrainingCompleted(1) / TrainingAssigned(1) * 100
+End If
+
+If TrainingAssigned(2) = 0 Then
+PercentageTraining(2) = 0
+Else
+PercentageTraining(2) = TrainingCompleted(2) / TrainingAssigned(2) * 100
+End If
+
+If TrainingAssigned(3) = 0 Then
+PercentageTraining(3) = 0
+Else
+PercentageTraining(3) = TrainingCompleted(3) / TrainingAssigned(3) * 100
+End If
+
+If TrainingAssigned(4) = 0 Then
+PercentageTraining(4) = 0
+Else
+PercentageTraining(4) = TrainingCompleted(4) / TrainingAssigned(4) * 100
+End If
+
+If TrainingAssigned(5) = 0 Then
+PercentageTraining(5) = 0
+Else
+PercentageTraining(5) = TrainingCompleted(5) / TrainingAssigned(5) * 100
+End If
+
+
+Cells(3, 10) = " " & PercentageTraining(1)
+Cells(4, 10) = " " & PercentageTraining(2)
+Cells(5, 10) = " " & PercentageTraining(3)
+Cells(6, 10) = " " & PercentageTraining(4)
+Cells(7, 10) = " " & PercentageTraining(5)
+Range("J3:J7").HorizontalAlignment = xlCenter
+
+Range("G1:J7").BorderAround _
+ColorIndex:=1, Weight:=xlThick
+
+Next
+
+
+xWSTRg.Delete
+ws.AutoFilterMode = False
+ws.Activate
+Application.DisplayAlerts = True
+End Sub
